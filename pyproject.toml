@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "pyttsx3>=2.99",
+]
 
 [project.scripts]
 codelab-ii-2026-27-skillsportfolio = "codelab_ii_2026_27_skillsportfolio:main"
