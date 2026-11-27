@@ -199,15 +199,13 @@ def displayResults():
         rank = "F"    
     
     Label(root, text="QUIZ COMPLETE!", font=("Roboto", 20, "bold"), bg ="white", fg="gray15").pack(pady=(35, 12))
-    Label(root, text=f"Final Score: {score} / 100", font=("Roboto", 20, "bold"), bg ="white", fg="gray30").pack(pady=8)
+    Label(root, text=f"Final Score: {score} / 100", font=("Roboto", 26, "bold"), bg ="white", fg="gray30").pack(pady=8)
     Label(root, text=f"Rank: {rank}", font=("Roboto", 20, "bold"), bg ="white", fg="dark orange").pack(pady=(4,22))
 
-    Label(root, text="Would you like to play again?", font=("Roboto", 20, "bold"), bg ="black", fg="gray30").pack(pady=(4, 14))
+    Label(root, text="Would you like to play again?", font=("Roboto", 12, "bold"), bg ="white", fg="gray30").pack(pady=(4, 14))
 
-    btn_frame = Frame(root, bg="white")
-    btn_frame.pack(pady=5)
-    Button(btn_frame, text="Play Again!", font=("Roboto", 11, "bold"), width=13, bg="Light green", fg="black", activebackground="pale green", activeforeground="black", highlightbackground="white", highlightthickness=1, command=displayMenu).pack(side="left", padx=8)
-    Button(btn_frame, text="Exit", font=("Roboto", 11, "bold"), width=13, bg="salmon", fg="black", activebackground="light coral", activeforeground="black", highlightbackground="white", highlightthickness=1, command=root.destroy).pack(side="left", padx=8)
+    Button(root, text="Play Again!", font=("Roboto", 11, "bold"), width=13, bg="Light green", fg="black", activebackground="pale green", activeforeground="black", highlightbackground="white", highlightthickness=1, command=displayMenu).place(x=62, y=265)
+    Button(root, text="Exit", font=("Roboto", 11, "bold"), width=13, bg="salmon", fg="black", activebackground="light coral", activeforeground="black", highlightbackground="white", highlightthickness=1, command=root.destroy).place(x=212, y=265)
 
 displayMenu()
 root.mainloop()
