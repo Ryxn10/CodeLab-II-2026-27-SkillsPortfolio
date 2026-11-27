@@ -1,167 +1,213 @@
-from random import randint, choice
-from tkinter import * 
+from tkinter import *
 from tkinter import messagebox
+import random
+from PIL import Image, ImageTk
+import os
 
+#Initializing main window
 root = Tk()
-root.title("Math Quiz")
-root.config(bg="White")
-root.geometry('400x400')
+root.title("Math  Quiz")
+root.geometry("400x400")
+root.resizable(False, False)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+bg_raw = Image.open(os.path.join(BASE_DIR, "bg.jpg")).resize((400, 400), Image.LANCZOS)
+bg_photo  = ImageTk.PhotoImage(bg_raw)
 
-difficuty = None
+#Initializing global vatiables
+difficulty = 1
 score = 0
 question_num = 0
-total_questions = 10
 attempt = 1
 num1 = 0
 num2 = 0
-operation = "+"
+operation = ""
+correct_answer = 0
+time_left = 15
+timer_id = None
 
-answer_entry = None
-feedback = None
+#Configuring Difficulty
+DIFFICULTY_SETTINGS = {
+    #lowest, highest value, time per difficulty
+    1: (1, 9, 15),
+    2: (10, 99, 20),
+    3: (1000, 9999, 30)
+}
 
-frame1 = Frame(root,bg='white', padx=20, pady=20)
-frame1.pack(expand=True, fill="both")
-
-def clear_frame():
-    for widget in frame1.winfo_children():
+#Function to stop timer
+def stopTimer():
+    global timer_id
+    if timer_id is not None:
+        root.after_cancel(timer_id)
+        timer_id = None
+#Function to clear widgets from the window
+def clearWindow():
+    stopTimer()
+    for widget in root.winfo_children():\
         widget.destroy()
+    bg_label = Label(root, image=bg_photo)
+    bg_label.place(x=0, y=0, relwidth=1, relheight=1)
+        
 
+#Function to display difficulty menu at the start
 def displayMenu():
-    global score, question_num
-    clear_frame()
+    global score, question_num, attempt
     score = 0
     question_num = 0
+    attempt = 1
+    clearWindow()
 
-    Label(frame1, text="DIFFICULTY LEVEL", font=("Roboto", 16, "bold"), bg="White").pack(pady=(20, 25))
+    Label(root, text="MATHS QUIZ", font=("Roboto", 22, "bold"), bg="white", fg="gray15").pack(pady=(28,8))
+    Label(root, text="DIFFICULTY LEVEL", font=("Roboto", 13, "bold"), bg="white", fg="royal blue").pack(pady=(6, 20))
 
-    levels = [
-        ("1. Easy", 1),
-        ("2. Moderate", 2),
-        ("3. Advanced", 3),
-    ]
+    Button(root, text="1. Easy (Single Digit)", font=("Roboto", 11, "bold"), width=24, bg="alice blue", fg="gray15", activebackground="grey35", activeforeground="white", highlightbackground="white", highlightthickness="1", command=lambda: startQuiz(1)).pack(pady=7)
+    Button(root, text="2. Moderate (Double Digit)", font=("Roboto", 11, "bold"), width=24, bg="alice blue", fg="gray15", activebackground="grey35", activeforeground="white", highlightbackground="white", highlightthickness="1", command=lambda: startQuiz(2)).pack(pady=7)
+    Button(root, text="3. Advanced (4-Digit)", font=("Roboto", 11, "bold"), width=24, bg="alice blue", fg="gray15", activebackground="grey35", activeforeground="white", highlightbackground="white", highlightthickness="1", command=lambda: startQuiz(3)).pack(pady=7)
 
-    for label_text, level_val in levels:
-        Button(frame1, text=label_text, font=("Roboto", 12), width=24, pady=5, command=lambda lv=level_val: start_quiz(lv),).pack(pady=8)
+#Setting the chosen difficulty. Starting quiz
+def startQuiz(selected_level):
+    global difficulty
+    difficulty = selected_level
+    nextQuestion()
 
-def start_quiz(level):
-    global difficuty
-    difficuty = level
-    next_question()
+#Choosing values based on difficulty level chosen
+def randomInt(level):
+    min_val, max_val, _= DIFFICULTY_SETTINGS[level]
+    return random.randint(min_val, max_val)
 
-def randomInt(difficulty):
-    if difficulty == 1:
-        return randint(1, 9)
-    elif difficulty == 2:
-        return randint(10, 99)
-    elif difficulty == 3:
-        return randint(1000, 9999)
-
+#Deciding operation using Random.choice
 def decideOperation():
-    return choice(["+", "-"])
+    return random.choice (["+", "-"])
 
-def next_question():
-    global question_num, attempt, num1, num2, operation
-
-    if question_num >= total_questions:
-        display_results()
+#Displaying question or finishing quiz after 10 questions
+def nextQuestion():
+    global question_num, attempt, num1, num2, operation, correct_answer, time_left
+    if question_num >= 10:
+        displayResults()
         return
     
     question_num += 1
-    attempt = 1 
-    num1 = randomInt(difficuty)
-    num2 = randomInt(difficuty)
+    attempt = 1
+    num1 = randomInt(difficulty)
+    num2 = randomInt(difficulty)
     operation = decideOperation()
+    correct_answer = num1 + num2 if operation == "+" else num1 - num2 
+    time_left = DIFFICULTY_SETTINGS[difficulty][2]
 
     displayProblem()
 
-def displayProblem():
-    global answer_entry, feedback
-    clear_frame()
-
-    frame2 = Frame(frame1, bg="White")
-    frame2.pack(fill='x', pady=(0,30))
-
-    Label(frame2, text=f"Question {question_num} of {total_questions}", font=("Roboto", 14), bg="White").pack(side='left')
-
-    Label(frame2, text=f"Score: {score}", font=("Roboto", 14), bg="White").pack(side='right')
-
-    problem_text= f"{num1} {operation} {num2}"
-    Label(frame1, text=problem_text, font=("Roboto", 16), bg="White").pack(pady=20)
-
-    answer_entry = Entry(frame1, font=("Roboto", 14), width=10, justify='center')
-    answer_entry.pack(pady=8)
-    answer_entry.focus_set()
-    answer_entry.bind("<Return>", lambda event: check_submission())
-
-    Button(frame1, text="Submit Answer", font=("Roboto", 12), width=16, command=check_submission).pack(pady=18)
-
-    feedback = Label(frame1, text="", font=("Roboto", 12), bg="White")
-    feedback.pack(pady=10)
-
-def check_submission():
-    input = answer_entry.get().strip()
-
-    try:
-        user_answer = int(input)
-    except ValueError:
-        feedback.config(text="Please enter a valid integer.", fg="red")
-        answer_entry.delete(0, END)
-        return
-
-    correct_answer = num1 + num2 if operation == "+" else num1 - num2 
-
-    isCorrect(user_answer, correct_answer)
-
-def isCorrect(user_answer, correct_answer):
-    global score, attempt
-
-    if user_answer == correct_answer:
-        points = 10 if attempt == 1 else 5 
-        score += points 
-        messagebox.showinfo("Correct!", f"Spot on! +{points} points awarded")
-        next_question()
+#Countdown timer using event loop
+def countdown(timer_label, attempt_label, feedback_label, answer_entry):
+    global time_left, timer_id, attempt
+    if time_left > 0:
+        timer_label.config(text=f"Time: {time_left}", fg="gray30" if time_left > 5 else "salmon")
+        time_left -= 1
+        timer_id = root.after(1000, lambda: countdown(timer_label, attempt_label, feedback_label, answer_entry))
     else:
         if attempt == 1:
-            attempt += 1
-            feedback.config(text ="Incorrect. Try one more time!", fg="red")
+            attempt = 2
+            time_left = DIFFICULTY_SETTINGS[difficulty][2]
+            attempt_label.config(text="Attempt 2 of 2 (Time Expired!)", fg="firebrick")
+            feedback_label.config(text="Time up! One last chance for 5 poitns.", fg="firebrick")
             answer_entry.delete(0, END)
-            answer_entry.focus_set()
+            timer_id = root.after(1000, lambda: countdown(timer_label, attempt_label, feedback_label, answer_entry))
         else:
-            messagebox.showerror("Incorrect", f"Wrong again. THe correct answer was {correct_answer}.",)
-            next_question
-        
-def get_rank(score):
+            messagebox.showwarning("Time Up!", f"Out of time! The correct answer was {correct_answer}.")
+            nextQuestion()
+
+#Displaying question and accepting input from user
+def displayProblem():
+    clearWindow()
+
+    status_frame = Frame(root, bg="white")
+    status_frame.pack(fill="x", padx=20, pady=(20, 8))
+    
+    Label(status_frame, text=f"Q: {question_num}/10", font=("Roboto", 11, "bold"), bg="white", fg="gray30").pack(side='left')
+    
+    timer_label = Label(status_frame, text=f"Time: {time_left}", font=("Roboto", 11, "bold"), bg="white", fg="gray30")
+    timer_label.pack(side="left", padx=52)
+
+    Label(status_frame, text=f"Score: {score}", font=("Roboto", 11, "bold"), bg="white", fg="dark orange").pack(side='right')
+
+    attempt_label = Label(root, text=f"Attempt {attempt} of 2", font=("Roboto", 11, "bold"), bg="white", fg="dark orange")
+    attempt_label.pack(pady=(12, 4))
+
+    Label(root, text=f"{num1} {operation} {num2} =", font=("Roboto", 24, "bold"), bg="white", fg="gray15").pack(pady=(16, 16))
+
+    answer_entry = Entry(root, font=("Roboto", 15), width=13, justify="center", bg="white", fg="black", insertbackground="black")
+    answer_entry.pack(pady=8)
+    answer_entry.focus()
+
+    feedback_label = Label(root, text="", font=("Roboto", 10, "bold"), bg="white", fg="firebrick")
+    feedback_label.pack(pady=8)
+
+    answer_entry.bind("<Return>", lambda event: checkSubmission(answer_entry, attempt_label, feedback_label))
+    Button(root, text="Submit Answer", font=("Roboto", 11, "bold"), width=18, bg="sky blue", fg="black", activebackground="deep sky blue", activeforeground="black", highlightbackground="white", highlightthickness=1, command=lambda: checkSubmission(answer_entry, attempt_label, feedback_label)).pack(pady=8)
+
+    countdown(timer_label, attempt_label, feedback_label, answer_entry)
+
+#Validating user input and checking if it is correct
+def checkSubmission(answer_entry, attempt_label, feedback_label):
+    raw_input = answer_entry.get().strip()
+    try:
+        user_val = int(raw_input)
+    except ValueError:
+        feedback_label.config(text="Please enter a valid whole number.", fg="firebrick")
+        answer_entry.delete(0, END)
+        return
+    isCorrect(user_val, answer_entry, attempt_label, feedback_label)
+
+#To check if the user's answer is correct after validating
+def isCorrect(user_answer, answer_entry, attempt_label, feedback_label):
+    global score, attempt
+    
+    if user_answer == correct_answer:
+        stopTimer()
+        if attempt == 1:
+            score += 10
+            messagebox.showinfo("Correct!", "Spot on! +10 points.")
+        else:
+            score += 5
+            messagebox.showinfo("Correct!", "Correct on your second attempt! +5 points.")
+        nextQuestion()
+    else:
+        if attempt == 1:
+            attempt = 2
+            attempt_label.config(text ="Attempt 2 of 2", fg="firebrick")
+            feedback_label.config(text="Incorrect! Try one more time for 5 points.", fg="firebrick")
+            answer_entry.delete(0, END)
+            answer_entry.focus()
+        else:
+            stopTimer()
+            messagebox.showerror("Incorrect", f"Out of attempts! The correct answer was {correct_answer}.")
+            nextQuestion()
+
+#Creating a score for user after 10 questions
+def displayResults():
+    clearWindow()
+
     if score > 90:
-        return "A+"
+        rank = "A+"
     elif score >= 80:
-        return "A"
+        rank = "A"
     elif score >= 70:
-        return "B"
+        rank = "B"
     elif score >= 60:
-        return "C"
+        rank = "C"
     elif score >= 50:
-        return "D"
-    return "F"
+        rank = "D"
+    else:
+        rank = "F"    
+    
+    Label(root, text="QUIZ COMPLETE!", font=("Roboto", 20, "bold"), bg ="white", fg="gray15").pack(pady=(35, 12))
+    Label(root, text=f"Final Score: {score} / 100", font=("Roboto", 20, "bold"), bg ="white", fg="gray30").pack(pady=8)
+    Label(root, text=f"Rank: {rank}", font=("Roboto", 20, "bold"), bg ="white", fg="dark orange").pack(pady=(4,22))
 
-def display_results():
-    clear_frame()
-    rank=get_rank(score)
+    Label(root, text="Would you like to play again?", font=("Roboto", 20, "bold"), bg ="black", fg="gray30").pack(pady=(4, 14))
 
-    Label(frame1, text="QUIZ COMPLETE", font=("Roboto", 16, "bold"), bg='White').pack(pady=(20,20))
-
-    Label(frame1, text=f"Final Score: {score} / 100", font=("Roboto", 14), bg='White').pack(pady=6)
-
-    Label(frame1, text=f"Rank: {rank}", font=("Roboto", 16), bg='White').pack(pady=(6,25))
-
-    Label(frame1, text="Would you like to play again?", font=("Roboto", 11), bg='white').pack(pady=(0, 12))
-
-    btn_frame = Frame(frame1, bg='White')
-    btn_frame.pack()
-
-    Button(btn_frame, text="Play Again", font=("Roboto", 11), width=12, command=displayMenu ).pack()
-
-    Button(btn_frame, text="Exit", font=("Roboto, 11"), width=12, command=root.destroy).pack(side="left", padx=8)
-
+    btn_frame = Frame(root, bg="white")
+    btn_frame.pack(pady=5)
+    Button(btn_frame, text="Play Again!", font=("Roboto", 11, "bold"), width=13, bg="Light green", fg="black", activebackground="pale green", activeforeground="black", highlightbackground="white", highlightthickness=1, command=displayMenu).pack(side="left", padx=8)
+    Button(btn_frame, text="Exit", font=("Roboto", 11, "bold"), width=13, bg="salmon", fg="black", activebackground="light coral", activeforeground="black", highlightbackground="white", highlightthickness=1, command=root.destroy).pack(side="left", padx=8)
 
 displayMenu()
 root.mainloop()

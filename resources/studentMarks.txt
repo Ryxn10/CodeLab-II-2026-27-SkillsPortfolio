@@ -1,6 +1,0 @@
-5
-8439,Jake Hobbs,10,11,10,43
-2194,Amara Patel,18,19,17,84
-5301,Liam O'Connor,14,15,13,62
-6782,Sophia Chen,19,20,18,91
-3910,Marcus Vance,8,7,9,35
