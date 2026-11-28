@@ -1,98 +1,238 @@
 from tkinter import *
 from tkinter import messagebox
+from PIL import Image, ImageTk
 import random
+import json
 import os
 
+#initilizing main window
 root = Tk()
-root.title("Alexa Joke Assistant")
-root.geometry("500x360")
-root.config(bg="#234567")
+root.title("Alexa - Joke Assistant")
+root.geometry("400x400")
 root.resizable(False, False)
 
-# Global Variable
-jokes = []
+#Loading Image for application background
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+bg_raw = Image.open(os.path.join(BASE_DIR, "bg2.jpg")).resize((400,400), Image.LANCZOS)
+bg_photo = ImageTk.PhotoImage(bg_raw)
+
+bg_label = Label(root, image=bg_photo)
+bg_label.place(x=0, y=0, relwidth=1, relheight=1)
+
+#Loading randomJokes.txt file
+JOKES_PATH = os.path.join(BASE_DIR, "randomJokes.txt")
+#Saving Favourite jokes to Favourite.json
+FAVOURITES_PATH = os.path.join(BASE_DIR, "favourites.json")
+
+#initializing global variables
+all_jokes = []
+remaining_jokes = []
+favourites = []
+fav_index = 0
+favourites_mode = False
+current_setup = ""
 current_punchline = ""
+jokes_told = 0
 
+#Function to load the jokes
+def loadJokes():
+    parsed_jokes = []
+    try:
+        with open(JOKES_PATH, "r") as file:
+            for line in file:
+                clean_line = line.strip()
+                if "?" in clean_line:
+                    setup_part, puncline_part = clean_line.split("?", 1)
+                    parsed_jokes.append((setup_part.strip() + "?", puncline_part.strip()))
+    except OSError as err:
+                messagebox.showerror("File Error", f"Could not load randomJokes.txt:\n{err}")
+    return parsed_jokes
 
-def load_jokes(filepath):
-    # To read txt file
-    if not os.path.exists(filepath):
-        messagebox.showerror("File Not Found", f"Could not find '{filepath}'.\nPlease ensure 'randomJokes.txt' exists.")
+#Function to load favourite jokes from .json file
+def loadFavourites():
+    if not os.path.exists(FAVOURITES_PATH):
+        return []
+    try:
+        with open(FAVOURITES_PATH, "r") as file:
+            return json.load(file)
+    except (json.JSONDecodeError, OSError):
+        return []
+
+#Function to allow user to favourite jokes to a .json file
+def saveFavourites():
+    try:
+        with open(FAVOURITES_PATH, "w",) as file:
+            json.dump(favourites, file, indent=4)
+    except OSError as err:
+        messagebox.showerror("Save Error", f"Could not save favourites.json:\n {err}")
+
+#Function to check if the displayed joke is already in favourites
+def isCurrentFavourited():
+    return any(item["setup"] == current_setup for item in favourites)
+
+#Function to refresh Favourite toggle button appearance and count
+def updateFavouriteUI():
+    view_fav_btn.config(text=f"Favourites ({len(favourites)})")
+    if isCurrentFavourited():
+        fav_btn.config(text="Favourited", bg="plum1", fg="black")
+    else:
+        fav_btn.config(text="Favourite", bg="lavender", fg="gray15")
+
+#Function to add or remove active joke from favourite.json
+def toggleFavourites():
+    global favourites, fav_index
+    if not current_setup:
         return
+    
+    if isCurrentFavourited():
+        favourites = [item for item in favourites if item["setup"] != current_setup]
+        saveFavourites()
+        #If the user is in favourites mode and list becomes empty, return to normal mode
+        if favourites_mode and not favourites:
+            messagebox.showinfo("Favourites Empty", "No Favourite  jokes left. Returning to all jokes.")
+            exitFavouriteMode()
+            return
+        elif favourites_mode:
+            fav_index = fav_index % len(favourites)
+            displayFavouriteJoke()
+            return
+    else:
+        favourites.append({"setup": current_setup, "punchline": current_punchline})
+        saveFavourites()
 
-    with open(filepath, "r", encoding="utf-8") as file:
-        for line in file:
-            line = line.strip()
-            if "?" in line:
-                setup, punchline = line.split("?", 1)
-                jokes.append((setup.strip() + "?", punchline.strip()))
+    updateFavouriteUI()
 
-    if not jokes:
-        messagebox.showwarning("Empty File", "No valid jokes found in randomJokes.txt.")
-
-
-def tell_joke():
-    # Selecting Random Jokes
-    global current_punchline
-
-    if not jokes:
+#Function to switch into favourites-only mode
+def enterFavouriteMode():
+    global favourites_mode, fav_index
+    if not favourites:
+        messagebox.showinfo("No favourites", "You haven't favourited any jokes yet!")
         return
+    
+    favourites_mode = True
+    fav_index = 0 
+    tell_btn.pack_forget()
+    punchline_btn.place(x=58, y=252)
+    next_btn.place(x=207, y=252)
+    fav_btn.place(x=58, y=292)
+    view_fav_btn.place(x=207, y=292)
+    mode_btn.config(text="All Jokes", bg="sky blue", command=exitFavouriteMode)
+    displayFavouriteJoke()
 
-    setup, punchline = random.choice(jokes)
-    current_punchline = punchline
+#Function to return back to random jokes
+def exitFavouriteMode():
+    global favourites_mode
+    favourites_mode = False
+    mode_btn.config(text=f"Favourites ({len(favourites)})", bg="thistle", command=enterFavouriteMode)
+    getNextJoke()
 
-    # Update labels
-    setup_label.config(text=setup)
+#Function to display the current joke in Favourite mode
+def displayFavouriteJoke():
+    global current_setup, current_punchline
+    item = favourites[fav_index]
+    current_setup = item["setup"]
+    current_punchline = item["punchline"]
+
+    counter_label.config(text=f"Favourites Mode: {fav_index + 1} of {len(favourites)}", fg="purple4")
+    setup_label.config(text=current_setup, fg="gray15")
     punchline_label.config(text="")
 
-    # Enable Show Punchline and Next Joke buttons
-    punchline_btn.config(state=NORMAL)
-    next_btn.config(state=NORMAL)
+    punchline_btn.config(state=NORMAL, bg="gold", fg="black")
+    next_btn.config(text="Next Fav", command=nextFavouriteJoke)
+    updateFavouriteUI()
+    mode_btn.config(text="All Jokes", bg="sky blue", command=exitFavouriteMode)
+
+#Function to cycle to the next saved favourite joke
+def nextFavouriteJoke():
+    global fav_index
+    if not favourites:
+        exitFavouriteMode()
+        return
+    fav_index = (fav_index + 1) % len(favourites)
+    displayFavouriteJoke()
+
+#Function to select a random non-repeaating joke from the .txt
+def getNextJoke():
+    global remaining_jokes, current_setup, current_punchline, jokes_told
+
+    if not all_jokes:
+        messagebox.showwarning("No Jokes", "No Valid jokes were found in randomJokes.txt")
+        return
+    
+    if not remaining_jokes:
+        remaining_jokes = all_jokes.copy()
+        random.shuffle(remaining_jokes)
+    
+    current_setup, current_punchline = remaining_jokes.pop()
+    jokes_told += 1
+
+    counter_label.config(text=f"Jokes Told: {jokes_told} | Deck Left: {len(remaining_jokes)}", fg="gray40")
+    setup_label.config(text=current_setup, fg="gray15")
+    punchline_label.config(text="")
+
+    tell_btn.pack_forget()
+    punchline_btn.config(state=NORMAL, bg="gold", fg="black")
+    next_btn.config(text="Next Joke", command=getNextJoke)
+    punchline_btn.place(x=58, y=252)
+    next_btn.place(x=207, y=252)
+    fav_btn.place(x=58, y=292)
+    view_fav_btn.place(x=207, y=292) 
+    updateFavouriteUI()
+    mode_btn.config(text=f"Favourites ({len(favourites)})", bg="thistle", command=enterFavouriteMode)
+
+#Function to reveal the punchline before the setup text
+def showPunchline():
+    if current_punchline:
+        punchline_label.config(text=current_punchline)
+        punchline_btn.config(state=DISABLED, bg="light grey", fg="gray40")
+
+# -- Creating the UI Layout --
+
+#Header
+Label(root, text="ALEXA JOKE ASSISTANT", font=("Roboto", 18, "bold"), bg="white", fg="royal blue").pack(pady=(18, 2))
+counter_label = Label(root, text="Ready when you are!", font=("Roboto", 10, "bold"), bg="white", fg="gray40")
+counter_label.pack(pady=(0, 10))
+
+#Creating card frame to display setup and punchline
+joke_frame = Frame(root, bg="alice blue", highlightbackground="light steel blue", highlightthickness=1, width=350, height=155)
+joke_frame.pack(padx=25, pady=4)
+joke_frame.pack_propagate(False)
+
+setup_label = Label(joke_frame, text='Click "Alexa tell me a joke" below to begin!', font=("Roboto", 12, "bold"), bg="alice blue", fg="gray30", wraplength=320, justify="center")
+setup_label.pack(expand=True, pady=(12, 4), padx=12)
+
+punchline_label = Label(joke_frame, text="", font=("Roboto", 12, "italic"), bg="alice blue", fg="dark green", wraplength=320, justify="center")
+punchline_label.pack(expand=True, pady=(4, 12), padx=12)
+
+tell_btn = Button(root, text="Alexa tell me a joke", font=("Roboto", 12, "bold"), width=22, bg="sky blue", fg="black", activebackground="deep sky blue", activeforeground="black", command=getNextJoke)
+tell_btn.pack(pady=(14, 6))
+
+launch_fav_btn = Button(root, text="View Saved Favourites", font=("Roboto", 10, "bold"), width=22, bg="thistle", fg="black", activebackground="plum2", activeforeground="black", command=lambda: [launch_fav_btn.pack_forget(), enterFavouriteMode()])
+launch_fav_btn.pack(pady=4)
+
+#First Row Buttons
+punchline_btn = Button(root, text="Show Punchline", font=("Roboto", 10, "bold"), width=15, bg="gold", fg="black", activebackground="orange", activeforeground="black", command=showPunchline )
+next_btn = Button(root, text="Next Joke", font=("Roboto", 10, "bold"), width=14, bg="light green", fg="black", activebackground="pale green", activeforeground="black", command=getNextJoke)
 
 
-def show_punchline():
-    # Displaying Punchline
-    punchline_label.config(text=current_punchline)
-    punchline_btn.config(state=DISABLED)
+#Second Row buttons
+fav_btn = Button(root, text=" Favourite", font=("Roboto", 10, "bold"), width=15, bg="lavender", fg="gray15", command=toggleFavourites)
+view_fav_btn = Button(root, text="Favourites (0)", font=("Roboto", 10, "bold"), width=14, bg="thistle", fg="black", command=enterFavouriteMode)
+mode_btn = view_fav_btn
 
+#Hiding launch_fav_btn once main joke cycle starts
+orig_getNextJoke = getNextJoke
+def startMainCycle():
+    launch_fav_btn.pack_forget()
+    orig_getNextJoke()
 
-# Load jokes from resources folder
-load_jokes("randomJokes.txt")
+tell_btn.config(command=startMainCycle)
 
-# --- UI Components ---
-# Header Label
-header_label = Label(root, text="Alexa Joke Teller", font=("Roboto", 20, "bold"), bg="#234567", fg="white")
-header_label.pack(pady=(20, 10))
+#Creating Quit button at the bottom
+Button(root, text="Quit", font=("Roboto", 10, "bold"), width=12, bg="salmon", fg="black", activebackground="light coral", activeforeground="black", command=root.destroy).pack(side="bottom", pady=12)
 
-# Joke Setup Label
-setup_label = Label(root, text="Click 'Alexa tell me a Joke' to start!", font=("Roboto", 14), bg="#234567", fg="white", wraplength=440, justify="center", height=3)
-setup_label.pack(pady=(10, 5))
-
-# Joke Punchline Label
-punchline_label = Label(root, text="", font=("Roboto", 13, "italic"), bg="#234567", fg="white", wraplength=440, justify="center", height=2)
-punchline_label.pack(pady=(5, 20))
-
-# Button Frame for primary actions
-btn_frame = Frame(root, bg="#234567")
-btn_frame.pack(pady=5)
-
-# Common styling dictionary for consistent white-outlined buttons
-btn_style = {"font": ("Roboto", 12), "bg": "#234567", "fg": "white", "activebackground": "#1A334D", "activeforeground": "white", "disabledforeground": "#8FA6BC", "highlightbackground": "white", "highlightcolor": "white", "highlightthickness": 2, "bd": 1, "relief": SOLID}
-
-# 1. "Alexa tell me a Joke" Button
-alexa_btn = Button(btn_frame, text="Alexa tell me a Joke", width=20, command=tell_joke, **btn_style)
-alexa_btn.grid(row=0, column=0, padx=10, pady=6)
-
-# 2. "Show Punchline" Button
-punchline_btn = Button(btn_frame, text="Show Punchline", width=16, state=DISABLED, command=show_punchline, **btn_style)
-punchline_btn.grid(row=0, column=1, padx=10, pady=6)
-
-# 3. "Next Joke" Button
-next_btn = Button(btn_frame, text="Next Joke", width=20, state=DISABLED, command=tell_joke, **btn_style)
-next_btn.grid(row=1, column=0, padx=10, pady=8)
-
-# 4. "Quit" Button
-quit_btn = Button(btn_frame, text="Quit", width=16, command=root.destroy, **btn_style)
-quit_btn.grid(row=1, column=1, padx=10, pady=8)
-
+#Launch Application
+all_jokes = loadJokes()
+favourites = loadFavourites()
+launch_fav_btn.config(text=f"View Saved Favourites ({len(favourites)})")
 root.mainloop()
