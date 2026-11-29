@@ -104,11 +104,11 @@ def renderRecords(title, record_list, include_summary=False):
         output_text.insert(END, f"{s['name']} ", "heading")
         output_text.insert(END, f"(Student Number: {s['code']})\n", "bold")
         output_text.insert(END,
-            f"- Total Coursework Mark: {cw_total} / 60 "
+            f"- Total Coursework Mark:\t{cw_total} / 60 "
             f"(CW1: {s['cw1']}, CW2: {s['cw2']}, CW3: {s['cw3']})\n"
-            f"- Examination Mark:       {s['exam']} / 100\n"
-            f"- Overall Percentage:     {percentage:.2f}%\n"
-            f"- Student Grade:          {grade}\n"
+            f"- Examination Mark:\t{s['exam']} / 100\n"
+            f"- Overall Percentage:\t{percentage:.2f}%\n"
+            f"- Student Grade:\t{grade}\n"
         )
         if idx < len(record_list):
             output_text.insert(END, "-" * 66 + "\n", "divider")
@@ -118,8 +118,8 @@ def renderRecords(title, record_list, include_summary=False):
         output_text.insert(END, "\n" + "=" * 66 + "\n", "divider")
         output_text.insert(END, "CLASS SUMMARY\n", "summary")
         output_text.insert(END,
-            f"- Number of Students in Class:    {len(record_list)}\n"
-            f"- Average Percentage Mark:        {avg_pct:.2f}%\n",
+            f"- Number of Students in Class:\t{len(record_list)}\n"
+            f"- Average Percentage Mark:\t{avg_pct:.2f}%\n",
             "bold"
         )
     output_text.config(state=DISABLED)
@@ -234,7 +234,7 @@ output_card.pack(fill=BOTH, expand=True)
 scrollbar = Scrollbar(output_card)
 scrollbar.pack(side=RIGHT, fill=Y)
 
-output_text = Text(output_card, font=(FONT_FAMILY, 11), bg=BG_CARD, fg=TEXT_PRIMARY, relief=FLAT, padx=20, pady=16, wrap=WORD, yscrollcommand=scrollbar.set, state=DISABLED)
+output_text = Text(output_card, font=(FONT_FAMILY, 11), bg=BG_CARD, fg=TEXT_PRIMARY, relief=FLAT, padx=20, pady=16, wrap=WORD, tabs=("180",), yscrollcommand=scrollbar.set, state=DISABLED)
 output_text.pack(fill=BOTH, expand=True)
 scrollbar.config(command=output_text.yview)
 
